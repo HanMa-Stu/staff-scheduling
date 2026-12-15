@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 *.log
 results/SC1_reproduced/
+rerun/
+*.csv.part

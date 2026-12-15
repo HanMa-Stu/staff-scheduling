@@ -6,3 +6,4 @@ torch==2.5.1
 EMD-signal==1.9.0
 
 matplotlib==3.9.3
+scikit-learn==1.5.2
