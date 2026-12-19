@@ -134,7 +134,8 @@ def fit_model(name, x, y, seed, daily):
     if name == "RF":
         return RandomForestRegressor(n_estimators=100, random_state=seed, n_jobs=1).fit(x, y)
     if name == "SVR":
-        return SVR(kernel="rbf", C=1.0, epsilon=0.1, gamma="scale").fit(x, y)
+        c, epsilon = (1.0, 0.1) if daily else (0.1, 0.03)
+        return SVR(kernel="rbf", C=c, epsilon=epsilon, gamma="scale").fit(x, y)
     set_seed(seed)
     samples = TensorDataset(torch.tensor(x, dtype=torch.float32),
                             torch.tensor(y[:, None], dtype=torch.float32))

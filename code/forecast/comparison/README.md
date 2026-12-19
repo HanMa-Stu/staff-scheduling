@@ -55,7 +55,9 @@ The earlier 10-model daily comparison gave Nemenyi p = 0.0467 for LSTM versus BP
 | Seed labels | 42, 43, 44 | 42, 43, 44 |
 | Effective seeds for stochastic fits | 42, 43, 44 | 20042, 20043, 20044 |
 
-BP and CNN use Adam, MSE, batch size 32, initial learning rate 0.001, weight decay 0.0001 and gradient clipping at norm 5. BP has dropout 0.2. CNN uses ReLU and a linear output. With one daily input the CNN has no temporal receptive field beyond that observation. RF has unlimited depth. SVR uses C = 1, epsilon = 0.1 and gamma = scale.
+BP and CNN use Adam, MSE, batch size 32, initial learning rate 0.001, weight decay 0.0001 and gradient clipping at norm 5. BP has dropout 0.2. CNN uses ReLU and a linear output. With one daily input the CNN has no temporal receptive field beyond that observation. RF has unlimited depth.
+
+Both SVR fits use the Gaussian kernel with gamma = scale. Daily SVR uses C = 1 and epsilon = 0.1. Hourly SVR uses C = 0.1 and epsilon = 0.03. We selected one common hourly setting for all 57 stations by maximizing mean station R² across four forecast origins within the first 505 hours. Training ended at hours 241, 290, 337 and 409. The respective recursive validation horizons were 168, 215, 168 and 96 hours. The validation windows overlap. We considered C in {0.1, 1, 10}, epsilon in {0.001, 0.01, 0.03, 0.1} and gamma multipliers in {0.01, 0.1, 1} relative to scale. After refitting on 505 hours, every raw prediction, including negative values, entered the next input window and the evaluation. The test segment had already been inspected during the earlier error analysis.
 
 For BP, CNN, RF and SVR, the daily input and target are scaled separately on training pairs. The predicted change is added to the last observed volume. Hourly scaling uses the training minimum and range. ARIMA uses the training mean and standard deviation. Daily ARIMA updates state after each observation with fixed coefficients. Hourly ARIMA forecasts from the training endpoint. See [daily reference methods](../daily/METHODS.md) and the [hourly implementation](../unified_models.py) for the five reference models.
 
