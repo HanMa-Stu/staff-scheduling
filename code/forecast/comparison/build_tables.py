@@ -1,16 +1,17 @@
-"""Build or verify the ten-model summaries from saved forecasts and station metrics."""
+"""Build or verify the 11-model tables and reproduce the comparisons in the correction."""
 import argparse
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 ROOT = Path(__file__).resolve().parents[3]
 BASE = ROOT / "results/forecast"
 SAVED = BASE / "comparison"
 LEVELS = {"daily": (86, 36), "hourly": (505, 215)}
 CORE = ["SARIMA", "LSTM", "SARIMA-LSTM", "CEEMDAN-LSTM", "SARIMA-CEEMDAN-LSTM"]
-EXTRA = ["CNN", "BP", "RF", "SVR", "ARIMA"]
+EXTRA = ["CNN", "BP", "RF", "SVR", "RBF", "ARIMA"]
 MODELS = EXTRA + CORE
 SEEDS = [42, 43, 44]
 SCORES = ["MAE", "RMSE", "R2"]
@@ -117,6 +118,40 @@ def check_reference(level, ref, sites, truth):
           f"maximum score deviation {delta:.3g}")
 
 
+def rank_summary(runs, level):
+    """Use one score per station and model. Smaller mean ranks are better."""
+    grouped = runs[runs.level == level].groupby(["site", "model"])[SCORES].mean()
+    pairs = [("LSTM", "BP") if level == "daily" else ("RF", "SARIMA-LSTM"),
+             ("SARIMA-CEEMDAN-LSTM", "SARIMA-LSTM")]
+    out = pd.DataFrame(index=MODELS)
+    n, k = grouped.index.get_level_values("site").nunique(), len(MODELS)
+    se = np.sqrt(k * (k + 1) / (6 * n))
+    cd = stats.studentized_range.ppf(.95, k, np.inf) * se / np.sqrt(2)
+    print(f"{level}: {n} stations, {k} models, Nemenyi CD at 0.05 = {cd:.6f}")
+    for metric in SCORES:
+        x = grouped[metric].unstack("model")[MODELS]
+        require(x.shape == (57, 11) and not x.isna().any().any(), "Incomplete station scores")
+        ranks = x.rank(axis=1, method="average", ascending=metric != "R2").mean()
+        out[metric + "_mean_rank"] = ranks
+        if level == "daily" and metric == "R2":
+            # The correction explicitly distinguishes the earlier comparison from Table C1.
+            previous = x.drop(columns="RBF")
+            r = previous.rank(axis=1, method="average", ascending=False).mean()
+            m = previous.shape[1]
+            q = abs(r["LSTM"] - r["BP"]) / np.sqrt(m * (m + 1) / (12 * n))
+            prior_p = stats.studentized_range.sf(q, m, np.inf)
+            print(f"Earlier {m}-model daily R2 comparison, LSTM vs BP: Nemenyi p = {prior_p:.6g}")
+        test = stats.friedmanchisquare(*x.to_numpy().T)
+        print(f"{metric}: Friedman chi2 = {test.statistic:.6f}, p = {test.pvalue:.6g}")
+        for a, b in pairs:
+            delta = abs(ranks[a] - ranks[b])
+            p = stats.studentized_range.sf(delta * np.sqrt(2) / se, k, np.inf)
+            t = stats.ttest_rel(x[a], x[b], alternative="two-sided")
+            print(f"  {a} vs {b}: rank gap = {delta:.6f}, Nemenyi p = {p:.6g}, "
+                  f"paired t({n-1}) = {t.statistic:.6f}, p = {t.pvalue:.6g}")
+    return out
+
+
 def tables(args):
     sites, truth = sites_and_truth()
     pred = read(args.baselines)
@@ -138,9 +173,11 @@ def tables(args):
     runs = runs.sort_values(["level", "model_order", "site_order", "seed"])[KEY + SCORES]
     seed = runs.groupby(["level", "model", "seed"], dropna=False, sort=False, as_index=False)[SCORES].mean()
     means = seed.groupby(["level", "model"], sort=False, as_index=False)[SCORES].mean()
-    return {"station_metrics.csv": runs, "seed_summary.csv": seed,
-            "daily.csv": means[means.level == "daily"].drop(columns="level"),
-            "hourly.csv": means[means.level == "hourly"].drop(columns="level")}
+    output = {"station_metrics.csv": runs, "seed_summary.csv": seed}
+    for level in LEVELS:
+        part = means[means.level == level].drop(columns="level")
+        output[level + ".csv"] = part.join(rank_summary(runs, level), on="model")
+    return output
 
 
 def main():

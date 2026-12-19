@@ -62,5 +62,23 @@
   "SC1_forecast_hours": [
     721,
     888
-  ]
+  ],
+  "comparison": {
+    "models_per_level": 11,
+    "stations": 57,
+    "station_seed_rows": 3306,
+    "seed_summary_rows": 58,
+    "points_six_baselines": 200298,
+    "hourly_CNN_points": 36765,
+    "RBF_points": 42921,
+    "observed_outliers_retained": true,
+    "comparison_files_sha256": {
+      "baseline_predictions.csv.gz": "795cf0ad055ee8b94ecff3915ec04af7e81d8db77be1db027467ae8f8c9deac7",
+      "daily.csv": "358fdc068585302d2b05cc3efb5f1a4be1c2bef09f7ba5f197e13b17c52f1961",
+      "hourly.csv": "e0fca7ffdabc2d044d197e9c4371ed3e1b1dac2b98c4031c99072312886dbe28",
+      "seed_summary.csv": "38b9edb0e7651c8ec9328f7c7dee3fcd425f2942461c90b810fcee874591900a",
+      "station_metrics.csv": "201206d5875eae0c794a4be6c07c29900175d60466690b58de259c7165611aaf"
+    },
+    "hash_basis": "Git blob bytes (LF for the four comparison CSV tables)"
+  }
 }

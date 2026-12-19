@@ -1,4 +1,4 @@
-"""Reproduce the five additional baselines using cargo volumes only."""
+"""Reproduce the six Table 8 baselines using cargo volumes only."""
 import os
 for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ[key] = "1"
@@ -14,7 +14,12 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from scipy.optimize import lsq_linear
+from scipy.spatial.distance import cdist
+from scipy.special import softmax
+from sklearn.cluster import KMeans
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.linear_model import Ridge
 from sklearn.svm import SVR
 from statsmodels.tsa.arima.model import ARIMA
 from torch import nn
@@ -26,7 +31,7 @@ from unified_models import set_seed
 
 torch.set_num_threads(1)
 torch.set_num_interop_threads(1)
-MODELS = ("CNN", "BP", "RF", "SVR", "ARIMA")
+MODELS = ("CNN", "BP", "RF", "SVR", "RBF", "ARIMA")
 SEEDS = (42, 43, 44)
 
 
@@ -48,6 +53,65 @@ def arima_forecast(train, steps, previous_updates):
     return np.array(result) * sd + mu
 
 
+def rbf_centers(features, units, seed):
+    centers = KMeans(n_clusters=units, n_init=10, init="k-means++",
+                     algorithm="lloyd", random_state=seed).fit(features).cluster_centers_
+    distances = cdist(centers, centers)
+    np.fill_diagonal(distances, np.inf)
+    width = distances.min(axis=1).mean()
+    if not np.isfinite(width) or width <= 0:
+        raise ValueError("Invalid Gaussian width")
+    return centers, width
+
+
+def daily_rbf(train, previous, seed):
+    """One lag to the next daily change. Only the output level is constrained."""
+    x = train[15:-1, None]
+    y = np.diff(train[15:])
+    xmin, dx = x.min(), np.ptp(x) + 1e-8
+    ymin, dy = y.min(), np.ptp(y) + 1e-8
+    X = (x - xmin) / dx
+    centers, width = rbf_centers(X, 8, seed)
+
+    def basis(u):
+        return np.exp(-cdist(u, centers, "sqeuclidean") / (2 * width**2))
+
+    fit = Ridge(alpha=1., solver="svd", fit_intercept=True).fit(basis(X), (y - ymin) / dy)
+    features = (previous[:, None] - xmin) / dx
+    change = (basis(features) @ fit.coef_ + fit.intercept_) * dy + ymin
+    return np.maximum(0., previous + change)
+
+
+def hourly_rbf(train, steps, seed):
+    """Normalized Gaussian network. Use only the 48 lags available at each step."""
+    low, span = train.min(), np.ptp(train) or 1.
+    z = (train - low) / span
+    windows = np.lib.stride_tricks.sliding_window_view(z, 49)
+    x, y = windows[:, :-1].copy(), windows[:, -1].copy()
+    weights = np.ones(48)
+    weights[[0, 24]] = np.sqrt(23.)  # lags 48 and 24 in chronological order
+    units, alpha, band = 16, 0.1, 0.25
+    centers, width = rbf_centers(x * weights, units, seed)
+
+    def logits(u):
+        return -cdist(u * weights, centers, "sqeuclidean") / (2 * width**2)
+
+    phi = softmax(logits(x) / band**2, axis=1)
+    # Shrink local outputs toward the training mean on the scaled interval.
+    A = np.vstack((phi, np.sqrt(alpha) * np.eye(units)))
+    rhs = np.r_[y, np.full(units, np.sqrt(alpha) * y.mean())]
+    fit = lsq_linear(A, rhs, bounds=(0., 1.), method="bvls", tol=1e-12)
+    if not fit.success:
+        raise RuntimeError(fit.message)
+    hist = np.empty(48 + steps)
+    hist[:48] = z[-48:]
+    for t in range(steps):
+        row = logits(hist[t:t+48].reshape(1, -1))[0]
+        w = np.exp((row - row.max()) / band**2)
+        hist[t+48] = (w / w.sum()) @ fit.x
+    return hist[48:] * span + low
+
+
 def network(name, daily):
     window = 1 if daily else 48
     if name == "BP":
@@ -61,7 +125,9 @@ def network(name, daily):
         return nn.Sequential(nn.Unflatten(1, (1, 1)), nn.Conv1d(1, 32, 1), nn.ReLU(),
                              nn.Flatten(), nn.Linear(32, 1))
     return nn.Sequential(nn.Unflatten(1, (1, 48)), nn.Conv1d(1, 32, 3), nn.ReLU(),
-                         nn.MaxPool1d(2), nn.Flatten(), nn.Linear(32 * 23, 1))
+                         nn.MaxPool1d(2), nn.Flatten(), nn.Dropout(0.2),
+                         nn.Linear(32 * 23, 270), nn.ReLU(), nn.Dropout(0.2),
+                         nn.Linear(270, 1))
 
 
 def fit_model(name, x, y, seed, daily):
@@ -92,6 +158,8 @@ def fit_model(name, x, y, seed, daily):
 
 def daily_forecast(name, train, previous, seed):
     """Train on 70 changes (days 17-86). Each input precedes its target by one day."""
+    if name == "RBF":
+        return daily_rbf(train, previous, seed)
     x = train[15:85, None].astype(np.float32)
     delta = np.diff(train[15:86]).astype(np.float32)
     xmin, ymin = float(x.min()), float(delta.min())
@@ -110,6 +178,8 @@ def daily_forecast(name, train, previous, seed):
 
 def hourly_forecast(name, train, steps, seed):
     """Predict from a fixed origin. No test-period observations enter this function."""
+    if name == "RBF":
+        return hourly_rbf(train, steps, seed)
     low, span = train.min(), np.ptp(train) or 1.0
     scaled = (train - low) / span
     seq = np.lib.stride_tricks.sliding_window_view(scaled, 49)
