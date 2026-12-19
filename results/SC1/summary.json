@@ -43,48 +43,48 @@
       "seed": 42
     }
   },
-  "forecast_sha256": "e81459b17d56f89107b15f391112e2debf1ef7ffd348e0e4c64a609f5eece0ff",
+  "forecast_sha256": "806d39b0bb186364bf20f15cb7ae82edb549d8657191a559b14c6ac061ebf7c1",
   "forecast_retrained": false,
   "stage1_constraints_changed": false,
   "stage1_fitness_changed": false,
   "equation29_exact": true,
   "selected_stage1": {
     "regular_worker_days": 1200,
-    "temporary_worker_days": 445,
-    "total_worker_days": 1645,
+    "temporary_worker_days": 443,
+    "total_worker_days": 1643,
     "daily_regular": [
-      174,
-      170,
-      171,
-      170,
-      171,
       172,
+      175,
+      171,
+      170,
+      170,
+      170,
       172
     ],
     "daily_temporary": [
-      62,
-      71,
-      67,
-      66,
+      68,
       63,
-      59,
+      66,
+      65,
+      63,
+      61,
       57
     ],
     "first_day_regular": [
-      23,
       20,
       21,
-      24,
-      19,
-      67
+      20,
+      20,
+      18,
+      73
     ],
-    "fitness": 2955.0416666666665,
-    "regular_shift_balance": 0.2620083333333333
+    "fitness": 3632.625,
+    "regular_shift_balance": 0.39792500000000003
   },
   "stage2_ga": {
     "status": "feasible",
     "seed": 42,
-    "score": 0.4874145434873019,
+    "score": 0.5074538541227228,
     "generations_completed": 31,
     "stopped_reason": "no_improvement_patience",
     "attendance_days_min": 6,
@@ -98,13 +98,13 @@
   "search": {
     "stage1_seed": 20042,
     "stage1_generations_completed": 100,
-    "visited_candidates": 1402,
-    "candidates_including_day_crossovers": 4713,
-    "selected_fitness_rank": 1203,
-    "selected_origin": "single_day_crossover_of_stage1_ga_chromosomes",
-    "crossover_day": 4,
-    "source_parent_fitness": 3073.0416666666665,
-    "unselected_stage1_best_regular_worker_days": 1204,
+    "visited_candidates": 1401,
+    "candidates_including_day_crossovers": 4559,
+    "selected_fitness_rank": 4291,
+    "selected_origin": "visited_by_stage1_ga",
+    "crossover_day": null,
+    "source_parent_fitness": null,
+    "unselected_stage1_best_regular_worker_days": 1214,
     "rule": "Rank Stage-1 candidates and single-day crossovers by original fitness; Stage 2 rejects unassignable inputs without changing counts."
   },
   "scope": "Feasible heuristic solution for SC1; no claim of global optimality."

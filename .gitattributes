@@ -1,0 +1,4 @@
+# Preserve the bytes checked by the SC1 validator and result manifest.
+data/SC1_forecast.csv text eol=lf
+results/SC1/*.csv -text
+results/SC1/*.json -text

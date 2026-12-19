@@ -23,7 +23,7 @@
     "forecast_hash": true
   },
   "regular_worker_days": 1200,
-  "temporary_worker_days": 445,
+  "temporary_worker_days": 443,
   "attendance_days_min": 6,
   "attendance_days_max": 6,
   "max_consecutive_days": 6

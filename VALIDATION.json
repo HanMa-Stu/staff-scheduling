@@ -40,7 +40,7 @@
       "forecast_hash": true
     },
     "regular_worker_days": 1200,
-    "temporary_worker_days": 445,
+    "temporary_worker_days": 443,
     "attendance_days_min": 6,
     "attendance_days_max": 6,
     "max_consecutive_days": 6
@@ -57,5 +57,10 @@
   "hourly_figure_model": "SARIMA-LSTM",
   "hourly_station_figures": 57,
   "hourly_plot_prediction_rows": 36765,
-  "hourly_plot_metric_max_error": 1.1368683772161603e-13
+  "hourly_plot_metric_max_error": 1.1368683772161603e-13,
+  "SC1_forecast_model": "SARIMA-LSTM",
+  "SC1_forecast_hours": [
+    721,
+    888
+  ]
 }

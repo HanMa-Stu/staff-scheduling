@@ -1,0 +1,66 @@
+{
+  "daily_day_forecast_regular_temp_total": [
+    [
+      1,
+      45178.41193980467,
+      172,
+      68,
+      240
+    ],
+    [
+      2,
+      44934.283652345846,
+      175,
+      63,
+      238
+    ],
+    [
+      3,
+      44633.24458902587,
+      171,
+      66,
+      237
+    ],
+    [
+      4,
+      44333.416995028165,
+      170,
+      65,
+      235
+    ],
+    [
+      5,
+      44034.795995046334,
+      170,
+      63,
+      233
+    ],
+    [
+      6,
+      43737.37673339284,
+      170,
+      61,
+      231
+    ],
+    [
+      7,
+      43441.154373920814,
+      172,
+      57,
+      229
+    ]
+  ],
+  "weekly_forecast": 310292.6842785645,
+  "weekly_person_days": [
+    1200,
+    443,
+    1643
+  ],
+  "regular_workdays_distribution": {
+    "6": 200
+  },
+  "checkpoints_passed": 42,
+  "no_break_S6_to_S1": 44,
+  "people_with_no_break": 39,
+  "scope": "Six day boundaries inside the seven-day horizon. Inter-shift rest is not constrained."
+}
